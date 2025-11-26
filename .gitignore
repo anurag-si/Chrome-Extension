@@ -1,0 +1,19 @@
+# Chrome Extension
+*.pem
+*.crx
+*.zip
+
+# Icons (if you want to ignore placeholder icons)
+# icons/*.png
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+

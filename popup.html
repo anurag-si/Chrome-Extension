@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CLS Detector</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🎯 Core Web Vitals</h1>
+      <div class="react-badge" id="reactBadge" style="display: none;">
+        ⚛️ React Detected
+      </div>
+    </header>
+
+    <!-- CLS Section -->
+    <div class="vital-section">
+      <div class="vital-header">
+        <span class="vital-icon">📐</span>
+        <span class="vital-name">CLS</span>
+        <span class="vital-value" id="clsScore">0.00</span>
+      </div>
+      <div class="vital-status" id="clsStatus">Good</div>
+      <div class="vital-indicator" id="clsIndicator">
+        <div class="indicator-bar" id="clsBar"></div>
+      </div>
+    </div>
+
+    <!-- LCP Section -->
+    <div class="vital-section">
+      <div class="vital-header">
+        <span class="vital-icon">⚡</span>
+        <span class="vital-name">LCP</span>
+        <span class="vital-value" id="lcpScore">0.00s</span>
+      </div>
+      <div class="vital-status" id="lcpStatus">Good</div>
+      <div class="vital-indicator" id="lcpIndicator">
+        <div class="indicator-bar" id="lcpBar"></div>
+      </div>
+    </div>
+
+    <!-- FID Section -->
+    <div class="vital-section">
+      <div class="vital-header">
+        <span class="vital-icon">👆</span>
+        <span class="vital-name">FID</span>
+        <span class="vital-value" id="fidScore">0ms</span>
+      </div>
+      <div class="vital-status" id="fidStatus">Good</div>
+      <div class="vital-indicator" id="fidIndicator">
+        <div class="indicator-bar" id="fidBar"></div>
+      </div>
+    </div>
+
+    <div class="stats-section">
+      <div class="stat-item">
+        <span class="stat-label">Shifts Detected:</span>
+        <span class="stat-value" id="shiftCount">0</span>
+      </div>
+      <div class="stat-item" id="lcpElementInfo" style="display: none;">
+        <span class="stat-label">LCP Element:</span>
+        <span class="stat-value" id="lcpElementTag" style="font-size: 12px;">-</span>
+      </div>
+      <div class="stat-item" id="fidEventInfo" style="display: none;">
+        <span class="stat-label">First Input:</span>
+        <span class="stat-value" id="fidEventType" style="font-size: 12px;">-</span>
+      </div>
+    </div>
+
+    <div class="controls-section">
+      <button id="toggleViz" class="btn btn-primary">
+        <span id="vizStatus">Enable</span> Visualization
+      </button>
+      <button id="clearData" class="btn btn-secondary">Clear Data</button>
+      <button id="testViz" class="btn btn-secondary" style="margin-top: 8px; width: 100%;">Test Visualization</button>
+    </div>
+
+    <div class="suggestions-section" id="suggestionsSection" style="display: none;">
+      <h3>💡 Suggestions</h3>
+      <div id="suggestionsList"></div>
+    </div>
+
+    <div class="shifts-section" id="shiftsSection" style="display: none;">
+      <h3>📊 Recent Shifts</h3>
+      <div id="shiftsList"></div>
+    </div>
+
+    <!-- API Calls Section -->
+    <div class="api-section" id="apiSection" style="display: none;">
+      <div class="api-header">
+        <h3>🌐 API Analysis</h3>
+        <div class="api-stats">
+          <span class="api-stat-item">
+            <span class="api-stat-label">Total:</span>
+            <span class="api-stat-value" id="totalApiCalls">0</span>
+          </span>
+          <span class="api-stat-item slow">
+            <span class="api-stat-label">Slow:</span>
+            <span class="api-stat-value" id="slowApiCalls">0</span>
+          </span>
+          <span class="api-stat-item failed">
+            <span class="api-stat-label">Failed:</span>
+            <span class="api-stat-value" id="failedApiCalls">0</span>
+          </span>
+        </div>
+      </div>
+      
+      <!-- API Insights Section -->
+      <div class="api-insights" id="apiInsights" style="display: none;">
+        <h4>💡 Smart Insights</h4>
+        <div id="apiInsightsList"></div>
+      </div>
+      
+      <div class="api-tabs">
+        <button class="api-tab active" data-tab="all">All</button>
+        <button class="api-tab" data-tab="slow">Slow (&gt;1s)</button>
+        <button class="api-tab" data-tab="failed">Failed</button>
+        <button class="api-tab" data-tab="duplicates">Duplicates</button>
+        <button class="api-tab" data-tab="large">Large Payloads</button>
+      </div>
+      
+      <div class="api-list" id="apiList"></div>
+    </div>
+
+    <footer>
+      <div class="info-text">
+        <strong>Core Web Vitals:</strong><br>
+        CLS: Good &lt;0.1 | LCP: Good &lt;2.5s | FID: Good &lt;100ms
+      </div>
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
+

@@ -1,0 +1,33 @@
+/* CLS Detector Overlay Styles */
+.cls-overlay {
+  animation: cls-pulse 1s ease-in-out infinite;
+}
+
+.cls-before-overlay {
+  animation: cls-fade 3s ease-out forwards;
+}
+
+@keyframes cls-pulse {
+  0%, 100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+
+@keyframes cls-fade {
+  0% {
+    opacity: 0.3;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.cls-label {
+  font-weight: bold;
+  border-radius: 3px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+

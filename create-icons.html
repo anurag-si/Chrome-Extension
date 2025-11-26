@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>CLS Extension Icon Generator</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    h1 {
+      color: #333;
+      margin-bottom: 20px;
+    }
+    .icon-preview {
+      display: inline-block;
+      margin: 10px;
+      text-align: center;
+    }
+    canvas {
+      border: 1px solid #ddd;
+      margin: 10px;
+    }
+    button {
+      background: #667eea;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 16px;
+      margin: 10px 5px;
+    }
+    button:hover {
+      background: #5568d3;
+    }
+    .instructions {
+      background: #f8f9fa;
+      padding: 15px;
+      border-radius: 5px;
+      margin-top: 20px;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎯 CLS Extension Icon Generator</h1>
+    <p>Click the button below to generate icons for the CLS Detector extension.</p>
+    
+    <div id="preview"></div>
+    
+    <div style="margin-top: 20px;">
+      <button onclick="generateIcons()">Generate Icons</button>
+      <button onclick="downloadAll()">Download All Icons</button>
+    </div>
+    
+    <div class="instructions">
+      <h3>Instructions:</h3>
+      <ol>
+        <li>Click "Generate Icons" to create preview icons</li>
+        <li>Click "Download All Icons" to download the icon files</li>
+        <li>Save the downloaded files to the <code>icons/</code> folder in your extension directory</li>
+        <li>Make sure files are named: <code>icon16.png</code>, <code>icon48.png</code>, <code>icon128.png</code></li>
+      </ol>
+    </div>
+  </div>
+
+  <script>
+    function drawIcon(canvas, size) {
+      const ctx = canvas.getContext('2d');
+      canvas.width = size;
+      canvas.height = size;
+      
+      // Clear canvas
+      ctx.clearRect(0, 0, size, size);
+      
+      // Background gradient
+      const gradient = ctx.createLinearGradient(0, 0, size, size);
+      gradient.addColorStop(0, '#667eea');
+      gradient.addColorStop(1, '#764ba2');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, size, size);
+      
+      // Draw CLS indicator (shift arrows)
+      ctx.strokeStyle = 'white';
+      ctx.lineWidth = size / 16;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      
+      const centerX = size / 2;
+      const centerY = size / 2;
+      const arrowSize = size / 3;
+      
+      // Up arrow
+      ctx.beginPath();
+      ctx.moveTo(centerX, centerY - arrowSize);
+      ctx.lineTo(centerX - arrowSize/2, centerY);
+      ctx.lineTo(centerX + arrowSize/2, centerY);
+      ctx.stroke();
+      
+      // Down arrow
+      ctx.beginPath();
+      ctx.moveTo(centerX, centerY + arrowSize);
+      ctx.lineTo(centerX - arrowSize/2, centerY);
+      ctx.lineTo(centerX + arrowSize/2, centerY);
+      ctx.stroke();
+      
+      // Center dot
+      ctx.fillStyle = 'white';
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, size / 20, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    
+    function generateIcons() {
+      const sizes = [16, 48, 128];
+      const preview = document.getElementById('preview');
+      preview.innerHTML = '';
+      
+      sizes.forEach(size => {
+        const div = document.createElement('div');
+        div.className = 'icon-preview';
+        
+        const canvas = document.createElement('canvas');
+        canvas.id = `icon${size}`;
+        drawIcon(canvas, size);
+        
+        const label = document.createElement('div');
+        label.textContent = `${size}x${size}`;
+        label.style.marginTop = '5px';
+        label.style.fontSize = '12px';
+        label.style.color = '#666';
+        
+        div.appendChild(canvas);
+        div.appendChild(label);
+        preview.appendChild(div);
+      });
+    }
+    
+    function downloadCanvas(canvas, filename) {
+      canvas.toBlob(function(blob) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 'image/png');
+    }
+    
+    function downloadAll() {
+      const sizes = [16, 48, 128];
+      sizes.forEach(size => {
+        const canvas = document.getElementById(`icon${size}`);
+        if (canvas) {
+          setTimeout(() => {
+            downloadCanvas(canvas, `icon${size}.png`);
+          }, size * 10); // Stagger downloads
+        }
+      });
+    }
+    
+    // Auto-generate on load
+    window.onload = generateIcons;
+  </script>
+</body>
+</html>
+
