@@ -19,6 +19,23 @@
   let apiCalls = [];
   const SLOW_REQUEST_THRESHOLD = 1000; // 1 second
   
+  // Memory Leak Detection
+  let memoryLeakData = {
+    memoryHistory: [],
+    domNodeHistory: [],
+    eventListenerCount: 0,
+    timerCount: 0,
+    intervalCount: 0,
+    detachedNodes: [],
+    warnings: [],
+    startTime: Date.now(),
+    lastCheckTime: Date.now()
+  };
+  
+  const MEMORY_CHECK_INTERVAL = 5000; // Check every 5 seconds
+  const MEMORY_LEAK_THRESHOLD = 0.1; // 10% growth per check
+  const DOM_LEAK_THRESHOLD = 0.15; // 15% growth per check
+  
   // Advanced API analysis
   function analyzeAPIPatterns() {
     const analysis = {
@@ -614,6 +631,7 @@
       detectReact();
       const suggestions = generateSuggestions();
       const apiAnalysis = analyzeAPIPatterns();
+      const memoryLeakInfo = checkMemoryLeaks();
       sendResponse({
         clsScore: clsScore,
         shiftCount: shiftEntries.length,
@@ -628,7 +646,8 @@
         slowRequests: apiCalls.filter(call => call.isSlow),
         failedRequests: apiCalls.filter(call => call.isFailed),
         totalRequests: apiCalls.length,
-        apiAnalysis: apiAnalysis // Advanced analysis
+        apiAnalysis: apiAnalysis, // Advanced analysis
+        memoryLeak: memoryLeakInfo // Memory leak detection data
       });
     } else if (request.type === 'TOGGLE_VISUALIZATION') {
       isVisualizing = request.enabled;
@@ -665,6 +684,12 @@
       fidEventType = null;
       fidTimestamp = 0;
       apiCalls = [];
+      // Reset memory leak data
+      memoryLeakData.memoryHistory = [];
+      memoryLeakData.domNodeHistory = [];
+      memoryLeakData.warnings = [];
+      memoryLeakData.startTime = Date.now();
+      memoryLeakData.lastCheckTime = Date.now();
       updateBadge();
       sendResponse({ success: true });
     } else if (request.type === 'TEST_VISUALIZATION') {
@@ -887,11 +912,221 @@
     }
   }
 
+  // Memory Leak Detection Functions
+  function getMemoryInfo() {
+    if (performance.memory) {
+      return {
+        usedJSHeapSize: performance.memory.usedJSHeapSize,
+        totalJSHeapSize: performance.memory.totalJSHeapSize,
+        jsHeapSizeLimit: performance.memory.jsHeapSizeLimit,
+        timestamp: Date.now()
+      };
+    }
+    return null;
+  }
+
+  function getDOMNodeCount() {
+    return document.querySelectorAll('*').length;
+  }
+
+  function countEventListeners() {
+    // Note: Direct event listener counting is not possible in content scripts
+    // This is a placeholder for future enhancement
+    // Chrome DevTools' getEventListeners is not available in content scripts
+    return 0;
+  }
+
+  function countTimers() {
+    // Track setTimeout and setInterval
+    return {
+      timeouts: (window.__ACTIVE_TIMERS__ && window.__ACTIVE_TIMERS__.size) || 0,
+      intervals: (window.__ACTIVE_INTERVALS__ && window.__ACTIVE_INTERVALS__.size) || 0
+    };
+  }
+
+  function detectDetachedNodes() {
+    // Use MutationObserver to detect nodes that are removed but might still be referenced
+    const detached = [];
+    // This is a simplified check - in reality, detecting detached nodes requires
+    // more sophisticated tracking
+    return detached;
+  }
+
+  function checkMemoryLeaks() {
+    const now = Date.now();
+    const timeSinceLastCheck = now - memoryLeakData.lastCheckTime;
+    
+    // Get current metrics
+    const memoryInfo = getMemoryInfo();
+    const domNodeCount = getDOMNodeCount();
+    const timers = countTimers();
+    
+    // Update timer counts
+    memoryLeakData.timerCount = timers.timeouts;
+    memoryLeakData.intervalCount = timers.intervals;
+    
+    // Store history
+    if (memoryInfo) {
+      memoryLeakData.memoryHistory.push({
+        used: memoryInfo.usedJSHeapSize,
+        total: memoryInfo.totalJSHeapSize,
+        limit: memoryInfo.jsHeapSizeLimit,
+        timestamp: memoryInfo.timestamp
+      });
+      
+      // Keep only last 20 entries
+      if (memoryLeakData.memoryHistory.length > 20) {
+        memoryLeakData.memoryHistory.shift();
+      }
+    }
+    
+    memoryLeakData.domNodeHistory.push({
+      count: domNodeCount,
+      timestamp: now
+    });
+    
+    // Keep only last 20 entries
+    if (memoryLeakData.domNodeHistory.length > 20) {
+      memoryLeakData.domNodeHistory.shift();
+    }
+    
+    // Analyze for leaks
+    const warnings = [];
+    
+    // Check memory growth
+    if (memoryLeakData.memoryHistory.length >= 2) {
+      const recent = memoryLeakData.memoryHistory.slice(-2);
+      const growth = (recent[1].used - recent[0].used) / recent[0].used;
+      if (growth > MEMORY_LEAK_THRESHOLD && recent[0].used > 0) {
+        warnings.push({
+          type: 'memory-growth',
+          severity: growth > 0.3 ? 'high' : 'medium',
+          message: `Memory usage increased by ${(growth * 100).toFixed(1)}% (${formatBytes(recent[1].used - recent[0].used)}) in last check`,
+          value: growth,
+          current: recent[1].used,
+          previous: recent[0].used
+        });
+      }
+    }
+    
+    // Check DOM node growth
+    if (memoryLeakData.domNodeHistory.length >= 2) {
+      const recent = memoryLeakData.domNodeHistory.slice(-2);
+      const growth = (recent[1].count - recent[0].count) / Math.max(recent[0].count, 1);
+      if (growth > DOM_LEAK_THRESHOLD && recent[0].count > 0) {
+        warnings.push({
+          type: 'dom-growth',
+          severity: growth > 0.3 ? 'high' : 'medium',
+          message: `DOM nodes increased by ${(growth * 100).toFixed(1)}% (${recent[1].count - recent[0].count} nodes) in last check`,
+          value: growth,
+          current: recent[1].count,
+          previous: recent[0].count
+        });
+      }
+    }
+    
+    // Check for excessive timers
+    const totalTimers = timers.timeouts + timers.intervals;
+    if (totalTimers > 50) {
+      warnings.push({
+        type: 'excessive-timers',
+        severity: totalTimers > 100 ? 'high' : 'medium',
+        message: `High number of active timers: ${totalTimers} (${timers.timeouts} timeouts, ${timers.intervals} intervals)`,
+        value: totalTimers
+      });
+    }
+    
+    // Check memory usage percentage
+    if (memoryInfo && memoryInfo.totalJSHeapSize > 0) {
+      const usagePercent = (memoryInfo.usedJSHeapSize / memoryInfo.jsHeapSizeLimit) * 100;
+      if (usagePercent > 80) {
+        warnings.push({
+          type: 'high-memory-usage',
+          severity: usagePercent > 90 ? 'high' : 'medium',
+          message: `High memory usage: ${usagePercent.toFixed(1)}% of heap limit (${formatBytes(memoryInfo.usedJSHeapSize)} / ${formatBytes(memoryInfo.jsHeapSizeLimit)})`,
+          value: usagePercent
+        });
+      }
+    }
+    
+    // Store warnings
+    memoryLeakData.warnings = warnings;
+    memoryLeakData.lastCheckTime = now;
+    
+    return {
+      memory: memoryInfo,
+      domNodes: domNodeCount,
+      timers: timers,
+      warnings: warnings,
+      history: {
+        memory: memoryLeakData.memoryHistory,
+        domNodes: memoryLeakData.domNodeHistory
+      }
+    };
+  }
+
+  function formatBytes(bytes) {
+    if (bytes === 0) return '0 B';
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return (bytes / Math.pow(k, i)).toFixed(1) + ' ' + sizes[i];
+  }
+
+  // Initialize memory leak monitoring
+  function initMemoryLeakMonitoring() {
+    // Intercept setTimeout and setInterval to count them
+    const originalSetTimeout = window.setTimeout;
+    const originalSetInterval = window.setInterval;
+    const originalClearTimeout = window.clearTimeout;
+    const originalClearInterval = window.clearInterval;
+    
+    window.__ACTIVE_TIMERS__ = window.__ACTIVE_TIMERS__ || new Set();
+    window.__ACTIVE_INTERVALS__ = window.__ACTIVE_INTERVALS__ || new Set();
+    
+    window.setTimeout = function(...args) {
+      const id = originalSetTimeout.apply(this, args);
+      window.__ACTIVE_TIMERS__.add(id);
+      // Remove from set when timer fires
+      originalSetTimeout(() => {
+        window.__ACTIVE_TIMERS__.delete(id);
+      }, args[1] || 0);
+      return id;
+    };
+    
+    window.setInterval = function(...args) {
+      const id = originalSetInterval.apply(this, args);
+      window.__ACTIVE_INTERVALS__.add(id);
+      return id;
+    };
+    
+    window.clearTimeout = function(id) {
+      window.__ACTIVE_TIMERS__.delete(id);
+      return originalClearTimeout.apply(this, arguments);
+    };
+    
+    window.clearInterval = function(id) {
+      window.__ACTIVE_INTERVALS__.delete(id);
+      return originalClearInterval.apply(this, arguments);
+    };
+    
+    // Run initial check
+    checkMemoryLeaks();
+    
+    // Check for leaks periodically
+    setInterval(() => {
+      checkMemoryLeaks();
+    }, MEMORY_CHECK_INTERVAL);
+  }
+
   // Initialize FID immediately (must be before any user interaction)
   initFIDDetection();
   
   // Initialize API monitoring early
   initAPIMonitoring();
+  
+  // Initialize memory leak monitoring
+  initMemoryLeakMonitoring();
   
   // Initialize on page load
   if (document.readyState === 'loading') {

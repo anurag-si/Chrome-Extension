@@ -87,6 +87,43 @@
       <div id="shiftsList"></div>
     </div>
 
+    <!-- Memory Leak Detection Section -->
+    <div class="memory-section" id="memorySection" style="display: none;">
+      <div class="memory-header">
+        <h3>🔍 Memory Leak Detection</h3>
+        <div class="memory-status" id="memoryStatus">Monitoring...</div>
+      </div>
+      
+      <div class="memory-stats">
+        <div class="memory-stat-item">
+          <span class="memory-stat-label">Memory Usage:</span>
+          <span class="memory-stat-value" id="memoryUsage">-</span>
+        </div>
+        <div class="memory-stat-item">
+          <span class="memory-stat-label">DOM Nodes:</span>
+          <span class="memory-stat-value" id="domNodeCount">-</span>
+        </div>
+        <div class="memory-stat-item">
+          <span class="memory-stat-label">Active Timers:</span>
+          <span class="memory-stat-value" id="timerCount">-</span>
+        </div>
+        <div class="memory-stat-item">
+          <span class="memory-stat-label">Memory Usage %:</span>
+          <span class="memory-stat-value" id="memoryPercent">-</span>
+        </div>
+      </div>
+      
+      <div class="memory-warnings" id="memoryWarnings" style="display: none;">
+        <h4>⚠️ Warnings</h4>
+        <div id="memoryWarningsList"></div>
+      </div>
+      
+      <div class="memory-history" id="memoryHistorySection" style="display: none;">
+        <h4>📈 Memory History</h4>
+        <div class="memory-chart" id="memoryChart"></div>
+      </div>
+    </div>
+
     <!-- API Calls Section -->
     <div class="api-section" id="apiSection" style="display: none;">
       <div class="api-header">

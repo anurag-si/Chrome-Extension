@@ -28,7 +28,7 @@
 
   // Update UI with Core Web Vitals data
   function updateUI(data) {
-    const { clsScore, shiftCount, shifts, suggestions, reactDetected, lcp, fid, fidEventType, lcpElement, apiCalls, slowRequests, failedRequests, totalRequests, apiAnalysis } = data;
+    const { clsScore, shiftCount, shifts, suggestions, reactDetected, lcp, fid, fidEventType, lcpElement, apiCalls, slowRequests, failedRequests, totalRequests, apiAnalysis, memoryLeak } = data;
 
     // Update CLS
     const clsValue = clsScore || 0;
@@ -169,6 +169,116 @@
 
     // Update API Calls section
     updateAPICalls(apiCalls || [], slowRequests || [], failedRequests || [], totalRequests || 0, apiAnalysis || {});
+    
+    // Update Memory Leak section
+    if (memoryLeak) {
+      updateMemoryLeak(memoryLeak);
+    }
+  }
+  
+  // Update Memory Leak display
+  function updateMemoryLeak(memoryLeak) {
+    const memorySection = document.getElementById('memorySection');
+    const memoryUsage = document.getElementById('memoryUsage');
+    const domNodeCount = document.getElementById('domNodeCount');
+    const timerCount = document.getElementById('timerCount');
+    const memoryPercent = document.getElementById('memoryPercent');
+    const memoryStatus = document.getElementById('memoryStatus');
+    const memoryWarnings = document.getElementById('memoryWarnings');
+    const memoryWarningsList = document.getElementById('memoryWarningsList');
+    const memoryHistorySection = document.getElementById('memoryHistorySection');
+    
+    if (!memoryLeak) {
+      memorySection.style.display = 'none';
+      return;
+    }
+    
+    memorySection.style.display = 'block';
+    
+    // Update memory usage
+    if (memoryLeak.memory) {
+      const used = memoryLeak.memory.usedJSHeapSize;
+      const total = memoryLeak.memory.totalJSHeapSize;
+      const limit = memoryLeak.memory.jsHeapSizeLimit;
+      const percent = (used / limit) * 100;
+      
+      memoryUsage.textContent = formatBytes(used);
+      memoryPercent.textContent = percent.toFixed(1) + '%';
+      
+      // Update status
+      if (percent > 90) {
+        memoryStatus.textContent = '⚠️ Critical';
+        memoryStatus.className = 'memory-status critical';
+      } else if (percent > 80) {
+        memoryStatus.textContent = '⚠️ High';
+        memoryStatus.className = 'memory-status warning';
+      } else if (memoryLeak.warnings && memoryLeak.warnings.length > 0) {
+        memoryStatus.textContent = '⚠️ Issues Detected';
+        memoryStatus.className = 'memory-status warning';
+      } else {
+        memoryStatus.textContent = '✓ Healthy';
+        memoryStatus.className = 'memory-status healthy';
+      }
+    } else {
+      memoryUsage.textContent = 'N/A';
+      memoryPercent.textContent = 'N/A';
+      memoryStatus.textContent = 'Not Available';
+      memoryStatus.className = 'memory-status';
+    }
+    
+    // Update DOM node count
+    domNodeCount.textContent = memoryLeak.domNodes || 0;
+    
+    // Update timer count
+    const totalTimers = (memoryLeak.timers?.timeouts || 0) + (memoryLeak.timers?.intervals || 0);
+    timerCount.textContent = totalTimers + ' (' + (memoryLeak.timers?.timeouts || 0) + ' timeouts, ' + (memoryLeak.timers?.intervals || 0) + ' intervals)';
+    
+    // Update warnings
+    if (memoryLeak.warnings && memoryLeak.warnings.length > 0) {
+      memoryWarnings.style.display = 'block';
+      memoryWarningsList.innerHTML = '';
+      
+      memoryLeak.warnings.forEach(warning => {
+        const item = document.createElement('div');
+        item.className = `memory-warning-item ${warning.severity}`;
+        item.innerHTML = `
+          <div class="warning-header">
+            <span class="warning-icon">${warning.severity === 'high' ? '🔴' : '🟡'}</span>
+            <span class="warning-type">${warning.type.replace('-', ' ').toUpperCase()}</span>
+          </div>
+          <div class="warning-message">${warning.message}</div>
+        `;
+        memoryWarningsList.appendChild(item);
+      });
+    } else {
+      memoryWarnings.style.display = 'none';
+    }
+    
+    // Update history chart (simple text representation)
+    if (memoryLeak.history && memoryLeak.history.memory && memoryLeak.history.memory.length > 1) {
+      memoryHistorySection.style.display = 'block';
+      const chart = document.getElementById('memoryChart');
+      const history = memoryLeak.history.memory;
+      const maxMemory = Math.max(...history.map(h => h.used));
+      const minMemory = Math.min(...history.map(h => h.used));
+      const range = maxMemory - minMemory || 1;
+      
+      // Create simple bar chart representation
+      let chartHTML = '<div class="chart-bars">';
+      history.slice(-10).forEach((point, index) => {
+        const height = ((point.used - minMemory) / range) * 100;
+        const timeAgo = Math.round((Date.now() - point.timestamp) / 1000);
+        chartHTML += `
+          <div class="chart-bar-container" title="${formatBytes(point.used)} - ${timeAgo}s ago">
+            <div class="chart-bar" style="height: ${height}%"></div>
+          </div>
+        `;
+      });
+      chartHTML += '</div>';
+      chart.innerHTML = chartHTML;
+    } else {
+      memoryHistorySection.style.display = 'none';
+    }
   }
 
   // Current active tab for API calls
